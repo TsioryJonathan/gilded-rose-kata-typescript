@@ -4,6 +4,7 @@ const NORMAL = '+5 Dexterity Vest';
 const AGED_BRIE = 'Aged Brie';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
 const BACKSTAGE = 'Backstage passes to a TAFKAL80ETC concert';
+const CONJURED = 'Conjured Mana Cake';
 
 function updateOnce(name: string, sellIn: number, quality: number): Item {
   const item = new Item(name, sellIn, quality);
@@ -81,6 +82,27 @@ describe('Gilded Rose — frozen behavior', () => {
       expectState(updateOnce(BACKSTAGE, 15, 50), 14, 50);
       expectState(updateOnce(BACKSTAGE, 10, 49), 9, 50);
       expectState(updateOnce(BACKSTAGE, 5, 48), 4, 50);
+    });
+  });
+
+  describe('conjured items', () => {
+    it('loses two quality per update', () => {
+      expectState(updateOnce(CONJURED, 10, 20), 9, 18);
+    });
+
+    it('loses four quality once past the sell-by date', () => {
+      expectState(updateOnce(CONJURED, 0, 20), -1, 16);
+      expectState(updateOnce(CONJURED, -3, 20), -4, 16);
+    });
+
+    it('never goes below zero quality', () => {
+      expectState(updateOnce(CONJURED, 5, 1), 4, 0);
+      expectState(updateOnce(CONJURED, 5, 0), 4, 0);
+      expectState(updateOnce(CONJURED, 0, 3), -1, 0);
+    });
+
+    it('treats any name starting with Conjured as conjured', () => {
+      expectState(updateOnce('Conjured Elixir of the Mongoose', 5, 10), 4, 8);
     });
   });
 
