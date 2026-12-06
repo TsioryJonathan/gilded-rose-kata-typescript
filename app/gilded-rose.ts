@@ -44,43 +44,60 @@ export class GildedRose {
 
   updateQuality() {
     for (const item of this.items) {
-      if (item.name !== AGED_BRIE && item.name !== BACKSTAGE_PASSES) {
-        if (item.name !== SULFURAS) {
-          decreaseQuality(item);
-        }
-      } else {
-        increaseQuality(item);
-
-        if (item.name === BACKSTAGE_PASSES) {
-          if (item.sellIn < BACKSTAGE_DOUBLE_INCREASE_THRESHOLD) {
-            increaseQuality(item);
-          }
-
-          if (item.sellIn < BACKSTAGE_TRIPLE_INCREASE_THRESHOLD) {
-            increaseQuality(item);
-          }
-        }
-      }
-
-      if (item.name !== SULFURAS) {
-        item.sellIn -= 1;
-      }
-
-      if (isExpired(item)) {
-        if (item.name !== AGED_BRIE) {
-          if (item.name !== BACKSTAGE_PASSES) {
-            if (item.name !== SULFURAS) {
-              decreaseQuality(item);
-            }
-          } else {
-            item.quality = MIN_QUALITY;
-          }
-        } else {
-          increaseQuality(item);
-        }
-      }
+      this.updateItem(item);
     }
 
     return this.items;
+  }
+
+  private updateItem(item: Item): void {
+    if (item.name === SULFURAS) {
+      return;
+    }
+
+    this.updateQualityForTheDay(item);
+    item.sellIn -= 1;
+
+    if (isExpired(item)) {
+      this.updateQualityOnceExpired(item);
+    }
+  }
+
+  private updateQualityForTheDay(item: Item): void {
+    switch (item.name) {
+      case AGED_BRIE:
+        increaseQuality(item);
+        break;
+      case BACKSTAGE_PASSES:
+        this.increaseBackstagePassQuality(item);
+        break;
+      default:
+        decreaseQuality(item);
+    }
+  }
+
+  private updateQualityOnceExpired(item: Item): void {
+    switch (item.name) {
+      case AGED_BRIE:
+        increaseQuality(item);
+        break;
+      case BACKSTAGE_PASSES:
+        item.quality = MIN_QUALITY;
+        break;
+      default:
+        decreaseQuality(item);
+    }
+  }
+
+  private increaseBackstagePassQuality(item: Item): void {
+    increaseQuality(item);
+
+    if (item.sellIn < BACKSTAGE_DOUBLE_INCREASE_THRESHOLD) {
+      increaseQuality(item);
+    }
+
+    if (item.sellIn < BACKSTAGE_TRIPLE_INCREASE_THRESHOLD) {
+      increaseQuality(item);
+    }
   }
 }
