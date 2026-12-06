@@ -13,7 +13,13 @@ npm test
 Run a single suite:
 
 ```sh
-npx jest test/jest/gilded-rose.spec.ts
+npx jest test/jest/characterization.spec.ts
+```
+
+Type-check the project:
+
+```sh
+npm run compile
 ```
 
 Print the inventory over a number of days:
@@ -21,3 +27,23 @@ Print the inventory over a number of days:
 ```sh
 npx ts-node test/golden-master-text-test.ts 10
 ```
+
+## Behaviour is covered first
+
+- `test/jest/characterization.spec.ts` freezes the rules for normal items, Aged Brie, Sulfuras,
+  backstage passes and conjured items.
+- `test/jest/golden-master.spec.ts` replays 3690 item scenarios over three days and compares the whole
+  trace with `test/resources/golden-master.txt`. To regenerate the reference after an intended behaviour
+  change, run `UPDATE_GOLDEN=1 npx jest golden-master`.
+
+## Design
+
+- `GildedRose.updateQuality()` only delegates: for each item, `ItemUpdaterRegistry` picks an
+  `ItemUpdater` and applies it.
+- `BaseItemUpdater` holds the shared daily template (update quality, decrease `sellIn`, adjust once
+  expired) and the 0–50 quality bounds. Subclasses only define how quality evolves.
+- One updater per behaviour: `DegradingItemUpdater` (normal and conjured items, with a daily rate of 1
+  or 2), `AgedBrieUpdater`, `BackstagePassUpdater` and `SulfurasUpdater`.
+- Items whose name starts with `Conjured` degrade twice as fast.
+- A new item type is added by writing an updater and registering it in `ItemUpdaterRegistry`.
+- A `null` inventory, a `null` item or an item without a name is rejected with a `TypeError`.

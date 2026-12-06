@@ -13,10 +13,14 @@ export class Item {
 }
 
 export class GildedRose {
-  items: Array<Item>;
+  readonly items: Array<Item>;
   private readonly updaters = new ItemUpdaterRegistry();
 
-  constructor(items = [] as Array<Item>) {
+  constructor(items: Array<Item> = []) {
+    if (items == null) {
+      throw new TypeError('items is required');
+    }
+
     this.items = items;
   }
 
