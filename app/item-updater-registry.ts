@@ -2,26 +2,27 @@ import type { Item } from './gilded-rose';
 import { AgedBrieUpdater } from './aged-brie-updater';
 import { BackstagePassUpdater } from './backstage-pass-updater';
 import { DegradingItemUpdater } from './degrading-item-updater';
+import { ItemCategory } from './item-category';
+import type { ItemClassifier } from './item-classifier';
+import { NameBasedItemClassifier } from './item-classifier';
 import type { ItemUpdater } from './item-updater';
 import { SulfurasUpdater } from './sulfuras-updater';
 
-const AGED_BRIE = 'Aged Brie';
-const SULFURAS = 'Sulfuras, Hand of Ragnaros';
-const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
-const CONJURED_PREFIX = 'Conjured';
-
-const DEFAULT_UPDATER = new DegradingItemUpdater(1);
-const CONJURED_UPDATER = new DegradingItemUpdater(2);
-const UPDATERS_BY_NAME = new Map<string, ItemUpdater>([
-  [AGED_BRIE, new AgedBrieUpdater()],
-  [SULFURAS, new SulfurasUpdater()],
-  [BACKSTAGE_PASSES, new BackstagePassUpdater()],
-]);
+const UPDATERS_BY_CATEGORY: Record<ItemCategory, ItemUpdater> = {
+  [ItemCategory.Normal]: new DegradingItemUpdater(1),
+  [ItemCategory.Conjured]: new DegradingItemUpdater(2),
+  [ItemCategory.AgedBrie]: new AgedBrieUpdater(),
+  [ItemCategory.BackstagePass]: new BackstagePassUpdater(),
+  [ItemCategory.Sulfuras]: new SulfurasUpdater(),
+};
 
 /**
- * Chooses the {@link ItemUpdater} matching an item.
+ * Picks the ItemUpdater for an item. It only maps a category to a rule;
+ * deciding which category an item belongs to is the classifier's job.
  */
 export class ItemUpdaterRegistry {
+  constructor(private readonly classifier: ItemClassifier = new NameBasedItemClassifier()) {}
+
   updaterFor(item: Item): ItemUpdater {
     if (item == null) {
       throw new TypeError('item is required');
@@ -31,11 +32,6 @@ export class ItemUpdaterRegistry {
       throw new TypeError('item name is required');
     }
 
-    const updater = UPDATERS_BY_NAME.get(item.name);
-    if (updater) {
-      return updater;
-    }
-
-    return item.name.startsWith(CONJURED_PREFIX) ? CONJURED_UPDATER : DEFAULT_UPDATER;
+    return UPDATERS_BY_CATEGORY[this.classifier.classify(item.name)];
   }
 }
